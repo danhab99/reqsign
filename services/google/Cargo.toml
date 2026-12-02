@@ -36,10 +36,15 @@ reqsign-core = { workspace = true }
 rsa = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-tokio = { workspace = true, features = ["time"] }
+tokio = { workspace = true, features = ["time"], optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 reqsign-core = { workspace = true, features = ["jwt"] }
+
+[features]
+# Time out executable-sourced credentials with tokio's timer. Without it
+# the command runs to completion and no async runtime is needed.
+tokio-timeout = ["dep:tokio"]
 
 [dev-dependencies]
 bytes = { workspace = true }

@@ -1088,14 +1088,7 @@ async fn execute_command_with_env(
         script.push_str(command);
 
         let args = ["/C", script.as_str()];
-        tokio::time::timeout(timeout, ctx.command_execute("cmd", &args))
-            .await
-            .map_err(|_| {
-                reqsign_core::Error::credential_invalid(format!(
-                    "executable credential source timed out after {}ms",
-                    timeout.as_millis()
-                ))
-            })?
+        with_timeout(timeout, ctx.command_execute("cmd", &args)).await
     }
 
     #[cfg(not(windows))]
@@ -1111,14 +1104,30 @@ async fn execute_command_with_env(
         script.push_str(command);
 
         let args = ["-c", script.as_str()];
-        tokio::time::timeout(timeout, ctx.command_execute("sh", &args))
-            .await
-            .map_err(|_| {
-                reqsign_core::Error::credential_invalid(format!(
-                    "executable credential source timed out after {}ms",
-                    timeout.as_millis()
-                ))
-            })?
+        with_timeout(timeout, ctx.command_execute("sh", &args)).await
+    }
+}
+
+/// Run a credential command, giving up after `timeout` when tokio's timer
+/// is available (the `tokio-timeout` feature). Without it the command runs
+/// to completion: there is no timer to race it against.
+async fn with_timeout(
+    timeout: Duration,
+    run: impl std::future::Future<Output = Result<reqsign_core::CommandOutput>>,
+) -> Result<reqsign_core::CommandOutput> {
+    #[cfg(feature = "tokio-timeout")]
+    {
+        tokio::time::timeout(timeout, run).await.map_err(|_| {
+            reqsign_core::Error::credential_invalid(format!(
+                "executable credential source timed out after {}ms",
+                timeout.as_millis()
+            ))
+        })?
+    }
+    #[cfg(not(feature = "tokio-timeout"))]
+    {
+        let _ = timeout;
+        run.await
     }
 }
 
