@@ -31,15 +31,17 @@ form_urlencoded = { workspace = true }
 http = { workspace = true }
 log = { workspace = true }
 percent-encoding = { workspace = true }
-reqsign-aws-v4 = { workspace = true }
-reqsign-core = { workspace = true }
+# Published versions, not the workspace paths, so this crate can be used
+# alone as a [patch] beside the other reqsign crates from crates.io.
+reqsign-aws-v4 = "3.1.0"
+reqsign-core = "3.2.1"
 rsa = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true, features = ["time"], optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-reqsign-core = { workspace = true, features = ["jwt"] }
+reqsign-core = { version = "3.2.1", features = ["jwt"] }
 
 [features]
 # Time out executable-sourced credentials with tokio's timer. Without it
